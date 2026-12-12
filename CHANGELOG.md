@@ -4,8 +4,14 @@ Newest first. Each version lists what was added, changed and fixed.
 
 ## Unreleased
 
+### Changed
+
+- New installs start with the crosshair 5% above the middle of the screen and with targeting on "Aim". Saved settings are not touched.
+
 ### Added
 
+- "Reset to defaults" at the bottom of every settings tab, for that tab only.
+- A button on the rim of the minimap that opens the plugin's menu; its first entry opens the settings. Position, size and visibility are in the new "Menu button" tab.
 - Objective Tracker: a marker over your destination (on the screen edge when it is out of view). The destination is the flag on the map or the nearest objective of a tracked quest, inside the zone you are in.
 - The walking path shows on the minimap, as a row of small markers, and optionally as dots on the ground (off by default).
 - A destination in another zone leads to the zone line that gets closer to it, zone after zone. Zones joined only by teleport, ferry, airship or a talk with an NPC are not linked: the plugin says so.

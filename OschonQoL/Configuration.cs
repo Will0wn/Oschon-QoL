@@ -43,6 +43,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>How far the crosshair can be moved from the middle, in percent of the screen.</summary>
     public const float MaxOffsetPercent = 45f;
 
+    /// <summary>Menu button distance that puts it on the rim of the round map.</summary>
+    public const float MenuButtonOnRim = 1f;
+
     public int Version { get; set; } = 1;
 
     /// <summary>Virtual key that enters and leaves crosshair mode with a tap (0x12 = Alt).</summary>
@@ -67,9 +70,9 @@ public sealed class Configuration : IPluginConfiguration
     public float CrosshairOffsetX { get; set; }
 
     /// <summary>Crosshair shift upwards, in percent of the screen height (negative = down).</summary>
-    public float CrosshairOffsetY { get; set; }
+    public float CrosshairOffsetY { get; set; } = 5f;
 
-    public TargetingMode Targeting { get; set; } = TargetingMode.Off;
+    public TargetingMode Targeting { get; set; } = TargetingMode.Aim;
 
     public MouseLookInput Input { get; set; } = MouseLookInput.SendInput;
 
@@ -80,6 +83,18 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Virtual key bound to Confirm in the game (0x60 = numeric keypad 0, the game default).</summary>
     public int SpamFConfirmKey { get; set; } = 0x60;
+
+    /// <summary>The plugin's button on the rim of the minimap.</summary>
+    public bool MenuButtonEnabled { get; set; } = true;
+
+    /// <summary>Where on the rim, in degrees: 0 = right, 90 = top, counter-clockwise.</summary>
+    public float MenuButtonAngle { get; set; } = 224f;
+
+    /// <summary>Distance from the middle of the round map, in map radii: <see cref="MenuButtonOnRim"/> is on its rim.</summary>
+    public float MenuButtonDistance { get; set; } = MenuButtonOnRim;
+
+    /// <summary>Button side, in pixels.</summary>
+    public float MenuButtonSize { get; set; } = 32f;
 
     public bool ObjectiveEnabled { get; set; } = true;
 
@@ -126,6 +141,63 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Shortest pause between two path searches, in milliseconds.</summary>
     public int ObjectiveRepathMilliseconds { get; set; } = 250;
 
+    /// <summary>Puts the Crosshair settings back to what a fresh install has.</summary>
+    public void ResetCrosshair()
+    {
+        var fresh = new Configuration();
+        ToggleKey = fresh.ToggleKey;
+        ExitOnEscape = fresh.ExitOnEscape;
+        TapMaxMilliseconds = fresh.TapMaxMilliseconds;
+        CrosshairSize = fresh.CrosshairSize;
+        CrosshairOpacity = fresh.CrosshairOpacity;
+        TargetTolerance = fresh.TargetTolerance;
+        CrosshairOffsetX = fresh.CrosshairOffsetX;
+        CrosshairOffsetY = fresh.CrosshairOffsetY;
+        Targeting = fresh.Targeting;
+        Input = fresh.Input;
+    }
+
+    /// <summary>Puts the SpamF settings back to what a fresh install has.</summary>
+    public void ResetSpamF()
+    {
+        var fresh = new Configuration();
+        SpamFEnabled = fresh.SpamFEnabled;
+        SpamFKey = fresh.SpamFKey;
+        SpamFConfirmKey = fresh.SpamFConfirmKey;
+    }
+
+    /// <summary>Puts the Objectives settings back to what a fresh install has.</summary>
+    public void ResetObjectives()
+    {
+        var fresh = new Configuration();
+        ObjectiveEnabled = fresh.ObjectiveEnabled;
+        ObjectiveMode = fresh.ObjectiveMode;
+        ObjectiveTrail = fresh.ObjectiveTrail;
+        ObjectiveMarker = fresh.ObjectiveMarker;
+        ObjectiveTrailLength = fresh.ObjectiveTrailLength;
+        ObjectiveDotSpacing = fresh.ObjectiveDotSpacing;
+        ObjectiveDotSize = fresh.ObjectiveDotSize;
+        ObjectiveColor = fresh.ObjectiveColor;
+        ObjectiveMinimap = fresh.ObjectiveMinimap;
+        ObjectiveMinimapIcon = fresh.ObjectiveMinimapIcon;
+        ObjectiveMinimapScale = fresh.ObjectiveMinimapScale;
+        ObjectiveMinimapSpacing = fresh.ObjectiveMinimapSpacing;
+        ObjectiveMinimapLength = fresh.ObjectiveMinimapLength;
+        ObjectiveMinimapMilliseconds = fresh.ObjectiveMinimapMilliseconds;
+        ObjectiveRepathDistance = fresh.ObjectiveRepathDistance;
+        ObjectiveRepathMilliseconds = fresh.ObjectiveRepathMilliseconds;
+    }
+
+    /// <summary>Puts the MenuButton settings back to what a fresh install has.</summary>
+    public void ResetMenuButton()
+    {
+        var fresh = new Configuration();
+        MenuButtonEnabled = fresh.MenuButtonEnabled;
+        MenuButtonAngle = fresh.MenuButtonAngle;
+        MenuButtonDistance = fresh.MenuButtonDistance;
+        MenuButtonSize = fresh.MenuButtonSize;
+    }
+
     /// <summary>Clamp values read from the file to a usable range.</summary>
     public void Validate()
     {
@@ -140,6 +212,9 @@ public sealed class Configuration : IPluginConfiguration
         if (!Enum.IsDefined(Input)) Input = MouseLookInput.SendInput;
         if (SpamFKey is < 1 or > 254) SpamFKey = 0x46;
         if (SpamFConfirmKey is < 1 or > 254) SpamFConfirmKey = 0x60;
+        MenuButtonAngle = Math.Clamp(MenuButtonAngle, 0f, 360f);
+        MenuButtonDistance = Math.Clamp(MenuButtonDistance, 0.2f, 2f);
+        MenuButtonSize = Math.Clamp(MenuButtonSize, 16f, 96f);
         if (!Enum.IsDefined(ObjectiveMode)) ObjectiveMode = ObjectiveMode.Auto;
         ObjectiveTrailLength = Math.Clamp(ObjectiveTrailLength, 10f, 500f);
         ObjectiveDotSpacing = Math.Clamp(ObjectiveDotSpacing, 0.5f, 20f);

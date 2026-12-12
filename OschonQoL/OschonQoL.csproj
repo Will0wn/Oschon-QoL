@@ -12,5 +12,7 @@
   <ItemGroup>
     <Content Include="Media\*.tga" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The packager leaves the images folder out of the release zip: the menu button reads its copy from Media. -->
+    <None Include="images\icon.png" Link="Media\icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -27,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PathTracker pathTracker;
     private readonly ObjectiveOverlay objectiveOverlay;
     private readonly MinimapTrail minimapTrail;
+    private readonly MinimapMenu minimapMenu;
     private readonly WindowSystem windows = new("OschonQoL");
     private readonly SettingsWindow settings;
 
@@ -67,6 +68,9 @@ public sealed class Plugin : IDalamudPlugin
 
         this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.navigation, this.Save);
         this.windows.AddWindow(this.settings);
+        string iconFile = Path.Combine(mediaDirectory, "icon.png");
+        this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true);
+        this.settings.MenuButtonMeasured = () => this.minimapMenu.Measured;
 
         pluginInterface.UiBuilder.Draw += this.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += this.settings.Toggle;
@@ -96,6 +100,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         this.objectiveOverlay.Draw();
         this.crosshairOverlay.Draw();
+        this.minimapMenu.Draw();
         this.windows.Draw();
     }
 

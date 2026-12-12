@@ -14,6 +14,9 @@ public sealed class SettingsWindow : Window
     private readonly SpamFFeature spamF;
     private readonly NavService navigation;
     private readonly Action save;
+
+    /// <summary>Text shown under the menu button settings: what its position was worked out from.</summary>
+    public Func<string>? MenuButtonMeasured { get; set; }
     private readonly KeyPicker toggleKey = new("ToggleKey", "Toggle key (tap)");
     private readonly KeyPicker spamKey = new("SpamFKey", "Key to press");
     private readonly KeyPicker confirmKey = new("SpamFConfirmKey", "The game's Confirm key");
@@ -60,6 +63,12 @@ public sealed class SettingsWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Menu button"))
+        {
+            changed |= this.DrawMenuButton();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
 
         if (changed)
@@ -103,6 +112,71 @@ public sealed class SettingsWindow : Window
         ObjectiveMode.QuestOnly => "The nearest quest objective",
         _ => "Flag if there is one, otherwise the nearest quest objective",
     };
+
+    // One button at the bottom of each tab.
+    private static bool DrawReset(string id, Action reset)
+    {
+        ImGui.Separator();
+        if (!ImGui.Button("Reset to defaults##" + id))
+            return false;
+        reset();
+        return true;
+    }
+
+    private bool DrawMenuButton()
+    {
+        bool changed = false;
+
+        ImGui.TextUnformatted("A button on the rim of the minimap. Click it to open the plugin's menu.");
+        ImGui.Spacing();
+
+        bool enabled = this.configuration.MenuButtonEnabled;
+        if (ImGui.Checkbox("Show the button", ref enabled))
+        {
+            this.configuration.MenuButtonEnabled = enabled;
+            changed = true;
+        }
+
+        float angle = this.configuration.MenuButtonAngle;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Position around the minimap (degrees)", ref angle, 0f, 360f, "%.0f"))
+        {
+            this.configuration.MenuButtonAngle = angle;
+            changed = true;
+        }
+
+        float distance = this.configuration.MenuButtonDistance;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Distance from the middle", ref distance, 0.2f, 2f, "%.2f"))
+        {
+            this.configuration.MenuButtonDistance = distance;
+            changed = true;
+        }
+
+        if (ImGui.Button("Auto adjust"))
+        {
+            this.configuration.MenuButtonDistance = Configuration.MenuButtonOnRim;
+            changed = true;
+        }
+
+        ImGui.SameLine();
+        ImGui.TextUnformatted("Puts the button on the rim of the map.");
+
+        float size = this.configuration.MenuButtonSize;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Button size", ref size, 16f, 96f, "%.0f"))
+        {
+            this.configuration.MenuButtonSize = size;
+            changed = true;
+        }
+
+        ImGui.TextUnformatted("With the button hidden, \"/oschon config\" still opens these settings.");
+        if (this.MenuButtonMeasured is { } measured)
+            ImGui.TextWrapped(measured());
+        changed |= DrawReset("MenuButton", this.configuration.ResetMenuButton);
+
+        return changed;
+    }
 
     private bool DrawObjectives()
     {
@@ -226,6 +300,8 @@ public sealed class SettingsWindow : Window
         if (ImGui.Button("Map this zone again"))
             this.navigation.Rebuild();
 
+        changed |= DrawReset("Objectives", this.configuration.ResetObjectives);
+
         return changed;
     }
 
@@ -261,6 +337,8 @@ public sealed class SettingsWindow : Window
             this.configuration.SpamFConfirmKey = confirm;
             changed = true;
         }
+
+        changed |= DrawReset("SpamF", this.configuration.ResetSpamF);
 
         return changed;
     }
@@ -356,6 +434,8 @@ public sealed class SettingsWindow : Window
 
             ImGui.EndCombo();
         }
+
+        changed |= DrawReset("Crosshair", this.configuration.ResetCrosshair);
 
         return changed;
     }
