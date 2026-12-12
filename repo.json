@@ -3,7 +3,7 @@
     "Author": "Willown",
     "Name": "Oschon QoL",
     "InternalName": "OschonQoL",
-    "AssemblyVersion": "0.1.0.0",
+    "AssemblyVersion": "0.1.1.0",
     "Punchline": "Quality of life for Final Fantasy XIV.",
     "Description": "Crosshair mode: tap a key to lock the camera to the mouse and aim with a crosshair in the middle of the screen. Spam F: press F to talk to the nearest NPC, go on through dialogs, accept and hand in quests; choices stay yours.",
     "ApplicableVersion": "any",
@@ -12,13 +12,13 @@
     "DalamudApiLevel": 15,
     "LoadPriority": 0,
     "IconUrl": "https://raw.githubusercontent.com/Will0wn/Oschon-QoL/main/OschonQoL/images/icon.png",
-    "Changelog": "First version: crosshair mode and Spam F.",
+    "Changelog": "Fixed: the plugin icon was missing after installing from the repository link.",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
-    "LastUpdate": 1797093801,
-    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.0/latest.zip"
+    "LastUpdate": 1797094014,
+    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip"
   }
 ]

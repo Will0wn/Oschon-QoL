@@ -2,6 +2,12 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
+## 0.1.1 - 2026-12-12
+
+### Fixed
+
+- The plugin icon was missing after installing from the repository link.
+
 ## 0.1.0 - 2026-12-12
 
 First version.
