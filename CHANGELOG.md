@@ -2,7 +2,7 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
-## Unreleased
+## 0.2.3 - 2026-12-12
 
 ### Fixed
 

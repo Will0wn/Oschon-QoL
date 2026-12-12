@@ -49,11 +49,14 @@ Pick a zone, type the coordinates the map shows (for example 32.6 and 36.9) and 
 
 Lists the gear in your inventory and Armoury Chest and says what to do with each piece:
 
-- **Wear it**: better than what your current job wears in that slot.
-- **Armoire**: the Armoire takes it, for free.
-- **Glamour Dresser**: goes in the Glamour Dresser, at one Glamour Prism.
+- **Take it back**: it is in the Armoire, but one of your jobs still needs it.
+- **Wear it**: better than what one of your jobs wears in that slot.
+- **Keep**: part of a saved gear set.
+- **Look first**: a job without a saved gear set could be wearing it.
+- **Armoire**: no job of yours needs it, and the Armoire takes it for free.
+- **Glamour Dresser**: no job of yours needs it; it goes in the Glamour Dresser, at one Glamour Prism.
 
-It does not know what is already in the Glamour Dresser.
+It judges from your saved gear sets, so save one for every job you play. It sees what is in the Armoire only after you have opened the Armoire once, and it does not know what is in the Glamour Dresser. It only reads: it never moves anything.
 
 ### Menu button
 
