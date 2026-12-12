@@ -2,6 +2,7 @@ using System;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using OschonQoL.Crosshair;
+using OschonQoL.Navigation;
 using OschonQoL.SpamF;
 
 namespace OschonQoL;
@@ -11,17 +12,19 @@ public sealed class SettingsWindow : Window
     private readonly Configuration configuration;
     private readonly CrosshairMode crosshairMode;
     private readonly SpamFFeature spamF;
+    private readonly NavService navigation;
     private readonly Action save;
     private readonly KeyPicker toggleKey = new("ToggleKey", "Toggle key (tap)");
     private readonly KeyPicker spamKey = new("SpamFKey", "Key to press");
     private readonly KeyPicker confirmKey = new("SpamFConfirmKey", "The game's Confirm key");
 
-    public SettingsWindow(Configuration configuration, CrosshairMode crosshairMode, SpamFFeature spamF, Action save)
+    public SettingsWindow(Configuration configuration, CrosshairMode crosshairMode, SpamFFeature spamF, NavService navigation, Action save)
         : base("Oschon QoL###OschonQoLSettings", ImGuiWindowFlags.AlwaysAutoResize)
     {
         this.configuration = configuration;
         this.crosshairMode = crosshairMode;
         this.spamF = spamF;
+        this.navigation = navigation;
         this.save = save;
     }
 
@@ -51,6 +54,12 @@ public sealed class SettingsWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Objective Tracker"))
+        {
+            changed |= this.DrawObjectives();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
 
         if (changed)
@@ -66,6 +75,159 @@ public sealed class SettingsWindow : Window
         TargetingMode.Aim => "Aim: enemy under the crosshair",
         _ => "Off",
     };
+
+    // Small dots among the game's own map icons.
+    private static readonly (int Icon, string Name)[] MinimapIcons =
+    [
+        (60424, "Orange dot"),
+        (60422, "Red dot"),
+        (60403, "Green dot"),
+        (60421, "Blue dot"),
+        (60444, "Grey dot"),
+    ];
+
+    private static string MinimapIconLabel(int icon)
+    {
+        foreach (var (known, name) in MinimapIcons)
+        {
+            if (known == icon)
+                return name;
+        }
+
+        return "Icon " + icon;
+    }
+
+    private static string ObjectiveLabel(ObjectiveMode mode) => mode switch
+    {
+        ObjectiveMode.FlagOnly => "The flag on the map",
+        ObjectiveMode.QuestOnly => "The nearest quest objective",
+        _ => "Flag if there is one, otherwise the nearest quest objective",
+    };
+
+    private bool DrawObjectives()
+    {
+        bool changed = false;
+
+        ImGui.TextUnformatted("Shows the walking path to where you are going as dots on the ground,");
+        ImGui.TextUnformatted("on the minimap, and a marker over the destination. To another zone it leads to the zone line.");
+        ImGui.Spacing();
+
+        bool enabled = this.configuration.ObjectiveEnabled;
+        if (ImGui.Checkbox("Enabled##Objectives", ref enabled))
+        {
+            this.configuration.ObjectiveEnabled = enabled;
+            changed = true;
+        }
+
+        ImGui.SetNextItemWidth(360f);
+        if (ImGui.BeginCombo("Destination", ObjectiveLabel(this.configuration.ObjectiveMode)))
+        {
+            foreach (var mode in Enum.GetValues<ObjectiveMode>())
+            {
+                if (ImGui.Selectable(ObjectiveLabel(mode), mode == this.configuration.ObjectiveMode))
+                {
+                    this.configuration.ObjectiveMode = mode;
+                    changed = true;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        bool trail = this.configuration.ObjectiveTrail;
+        if (ImGui.Checkbox("Dots along the path", ref trail))
+        {
+            this.configuration.ObjectiveTrail = trail;
+            changed = true;
+        }
+
+        bool marker = this.configuration.ObjectiveMarker;
+        if (ImGui.Checkbox("Marker over the destination", ref marker))
+        {
+            this.configuration.ObjectiveMarker = marker;
+            changed = true;
+        }
+
+        bool minimap = this.configuration.ObjectiveMinimap;
+        if (ImGui.Checkbox("Trail on the minimap", ref minimap))
+        {
+            this.configuration.ObjectiveMinimap = minimap;
+            changed = true;
+        }
+
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.BeginCombo("Minimap marker", MinimapIconLabel(this.configuration.ObjectiveMinimapIcon)))
+        {
+            foreach (var (icon, _) in MinimapIcons)
+            {
+                if (ImGui.Selectable(MinimapIconLabel(icon), icon == this.configuration.ObjectiveMinimapIcon))
+                {
+                    this.configuration.ObjectiveMinimapIcon = icon;
+                    changed = true;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        float minimapSpacing = this.configuration.ObjectiveMinimapSpacing;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Distance between minimap markers (m)", ref minimapSpacing, 2f, 50f, "%.0f"))
+        {
+            this.configuration.ObjectiveMinimapSpacing = minimapSpacing;
+            changed = true;
+        }
+
+        int minimapScale = this.configuration.ObjectiveMinimapScale;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderInt("Minimap marker scale (0 = default)", ref minimapScale, 0, 400))
+        {
+            this.configuration.ObjectiveMinimapScale = minimapScale;
+            changed = true;
+        }
+
+        ImGui.Separator();
+
+        float length = this.configuration.ObjectiveTrailLength;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Path length shown (m)", ref length, 10f, 500f, "%.0f"))
+        {
+            this.configuration.ObjectiveTrailLength = length;
+            changed = true;
+        }
+
+        float spacing = this.configuration.ObjectiveDotSpacing;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Distance between dots (m)", ref spacing, 0.5f, 20f, "%.1f"))
+        {
+            this.configuration.ObjectiveDotSpacing = spacing;
+            changed = true;
+        }
+
+        float dot = this.configuration.ObjectiveDotSize;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.SliderFloat("Dot size", ref dot, 1f, 20f, "%.1f"))
+        {
+            this.configuration.ObjectiveDotSize = dot;
+            changed = true;
+        }
+
+        var colour = this.configuration.ObjectiveColor;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.ColorEdit4("Colour", ref colour))
+        {
+            this.configuration.ObjectiveColor = colour;
+            changed = true;
+        }
+
+        ImGui.Separator();
+        ImGui.TextUnformatted(this.navigation.Status);
+        ImGui.TextUnformatted("The first visit to a zone takes up to a minute to map; later visits are instant.");
+        if (ImGui.Button("Map this zone again"))
+            this.navigation.Rebuild();
+
+        return changed;
+    }
 
     private bool DrawSpamF()
     {

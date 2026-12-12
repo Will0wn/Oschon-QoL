@@ -1,10 +1,16 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Numerics;
 using Lumina;
 using Lumina.Data.Files;
 using Lumina.Data.Files.Pcb;
 using Lumina.Data.Parsing.Layer;
 
-namespace NavProbe;
+namespace OschonQoL.Navigation;
 
 /// <summary>Collects the collision triangles of one territory from the game files.</summary>
 public sealed class SceneGeometry
@@ -167,22 +173,11 @@ public sealed class SceneGeometry
             this.Indices.Add(first + index);
     }
 
-    /// <summary>Temporary: order in which the three rotations are applied, to find the game's convention.</summary>
-    public static string RotationOrder { get; set; } = "XYZ";
-
-    private static Matrix4x4 ToMatrix(Lumina.Data.Parsing.Common.Transformation t)
-    {
-        var matrix = Matrix4x4.CreateScale(t.Scale.X, t.Scale.Y, t.Scale.Z);
-        foreach (var axis in RotationOrder)
-        {
-            matrix *= axis switch
-            {
-                'X' => Matrix4x4.CreateRotationX(t.Rotation.X),
-                'Y' => Matrix4x4.CreateRotationY(t.Rotation.Y),
-                _ => Matrix4x4.CreateRotationZ(t.Rotation.Z),
-            };
-        }
-
-        return matrix * Matrix4x4.CreateTranslation(t.Translation.X, t.Translation.Y, t.Translation.Z);
-    }
+    // Rotation order X, Y, Z is not confirmed: on three zones the six orders scored the same.
+    private static Matrix4x4 ToMatrix(Lumina.Data.Parsing.Common.Transformation t) =>
+        Matrix4x4.CreateScale(t.Scale.X, t.Scale.Y, t.Scale.Z)
+        * Matrix4x4.CreateRotationX(t.Rotation.X)
+        * Matrix4x4.CreateRotationY(t.Rotation.Y)
+        * Matrix4x4.CreateRotationZ(t.Rotation.Z)
+        * Matrix4x4.CreateTranslation(t.Translation.X, t.Translation.Y, t.Translation.Z);
 }

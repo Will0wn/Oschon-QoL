@@ -1,7 +1,13 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Buffers.Binary;
 using System.Numerics;
 
-namespace NavProbe;
+namespace OschonQoL.Navigation;
 
 /// <summary>
 /// Triangles of one collision file (.pcb). Read here, not with the library's

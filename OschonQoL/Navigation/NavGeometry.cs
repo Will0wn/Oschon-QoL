@@ -1,8 +1,14 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using DotRecast.Core.Numerics;
 using DotRecast.Recast;
 using DotRecast.Recast.Geom;
 
-namespace NavProbe;
+namespace OschonQoL.Navigation;
 
 /// <summary>Hands a triangle soup to the navmesh builder.</summary>
 public sealed class NavGeometry : IRcInputGeomProvider

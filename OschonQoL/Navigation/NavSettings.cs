@@ -1,4 +1,10 @@
-namespace NavProbe;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+namespace OschonQoL.Navigation;
 
 /// <summary>Size of the walker and resolution of the navmesh, in game units (metres).</summary>
 public sealed record NavSettings

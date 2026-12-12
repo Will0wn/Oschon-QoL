@@ -6,6 +6,8 @@ using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using OschonQoL.Crosshair;
+using OschonQoL.Navigation;
+using OschonQoL.Objectives;
 using OschonQoL.SpamF;
 
 namespace OschonQoL;
@@ -21,6 +23,10 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CrosshairMode crosshairMode;
     private readonly CrosshairOverlay crosshairOverlay;
     private readonly SpamFFeature spamF;
+    private readonly NavService navigation;
+    private readonly PathTracker pathTracker;
+    private readonly ObjectiveOverlay objectiveOverlay;
+    private readonly MinimapTrail minimapTrail;
     private readonly WindowSystem windows = new("OschonQoL");
     private readonly SettingsWindow settings;
 
@@ -34,7 +40,9 @@ public sealed class Plugin : IDalamudPlugin
         IObjectTable objects,
         IGameGui gameGui,
         ITextureProvider textures,
-        ITargetManager targets)
+        ITargetManager targets,
+        IDataManager data,
+        IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
@@ -51,7 +59,13 @@ public sealed class Plugin : IDalamudPlugin
 
         this.spamF = new SpamFFeature(this.configuration, framework, clientState, gameGui);
 
-        this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.Save);
+        this.navigation = new NavService(data, clientState, log, Path.Combine(pluginInterface.ConfigDirectory.FullName, "navmesh"));
+        this.pathTracker = new PathTracker(this.configuration, framework, clientState, objects, this.navigation, new ObjectiveSource(this.configuration), territory =>
+            data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().TryGetRow(territory, out var row) ? row.PlaceName.Value.Name.ToString() : "another zone");
+        this.minimapTrail = new MinimapTrail(this.configuration, framework, clientState, log, this.pathTracker);
+        this.objectiveOverlay = new ObjectiveOverlay(this.configuration, this.pathTracker, this.navigation, gameGui, objects);
+
+        this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.navigation, this.Save);
         this.windows.AddWindow(this.settings);
 
         pluginInterface.UiBuilder.Draw += this.Draw;
@@ -70,6 +84,9 @@ public sealed class Plugin : IDalamudPlugin
         this.pluginInterface.UiBuilder.OpenConfigUi -= this.settings.Toggle;
         this.pluginInterface.UiBuilder.OpenMainUi -= this.settings.Toggle;
         this.windows.RemoveAllWindows();
+        this.minimapTrail.Dispose();
+        this.pathTracker.Dispose();
+        this.navigation.Dispose();
         this.spamF.Dispose();
         this.crosshairMode.Dispose();
         this.crosshairOverlay.Dispose();
@@ -77,6 +94,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Draw()
     {
+        this.objectiveOverlay.Draw();
         this.crosshairOverlay.Draw();
         this.windows.Draw();
     }

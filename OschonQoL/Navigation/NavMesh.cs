@@ -1,27 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Numerics;
 using DotRecast.Core.Numerics;
+using DotRecast.Core;
 using DotRecast.Detour;
+using DotRecast.Detour.Io;
 using DotRecast.Recast;
 
-namespace NavProbe;
+namespace OschonQoL.Navigation;
 
-/// <summary>Builds a tiled navmesh from triangles and answers path queries on it.</summary>
-public sealed class NavMeshBuild
+/// <summary>A tiled navmesh of one territory: built from triangles or read from disk, it answers path queries.</summary>
+public sealed class NavMesh
 {
     private const int WalkableFlag = 1;
     private const int WalkableArea = 63;
 
     private readonly NavSettings settings;
-    private readonly DtNavMesh mesh = new();
+    private readonly object gate = new();
+    private readonly DtNavMesh mesh;
     private readonly DtNavMeshQuery query;
     private readonly DtQueryDefaultFilter filter = new();
 
     public int Tiles { get; private set; }
     public int Polygons { get; private set; }
 
-    public NavMeshBuild(List<Vector3> vertices, List<int> indices, NavSettings settings, int threads)
+    private NavMesh(DtNavMesh mesh, NavSettings settings)
     {
+        this.mesh = mesh;
         this.settings = settings;
+        this.query = new DtNavMeshQuery(mesh);
+        for (var t = 0; t < mesh.GetMaxTiles(); t++)
+        {
+            var tile = mesh.GetTile(t);
+            if (tile?.data?.header == null)
+                continue;
+            this.Tiles++;
+            this.Polygons += tile.data.header.polyCount;
+        }
+    }
+
+    /// <summary>Reads a navmesh saved with <see cref="Save"/>.</summary>
+    public static NavMesh Load(string path, NavSettings settings)
+    {
+        using var stream = File.OpenRead(path);
+        using var reader = new BinaryReader(stream);
+        return new NavMesh(new DtMeshSetReader().Read(reader, settings.VertsPerPoly), settings);
+    }
+
+    public void Save(string path)
+    {
+        using var stream = File.Create(path);
+        using var writer = new BinaryWriter(stream);
+        new DtMeshSetWriter().Write(writer, this.mesh, RcByteOrder.LITTLE_ENDIAN, false);
+    }
+
+    /// <summary>Builds the navmesh from collision triangles. Slow: seconds to a minute for a large zone.</summary>
+    public static NavMesh Build(List<Vector3> vertices, List<int> indices, NavSettings settings, int threads, CancellationToken cancellation)
+    {
+        var mesh = new DtNavMesh();
         var flat = new float[vertices.Count * 3];
         for (var i = 0; i < vertices.Count; i++)
         {
@@ -38,7 +78,7 @@ public sealed class NavMeshBuild
             8, 20, 12f, 1.3f, settings.VertsPerPoly, 6f, 1f,
             true, true, true, new RcAreaModification(WalkableArea), true);
 
-        var results = new RcBuilder().BuildTiles(geometry, config, false, true, threads, Task.Factory, CancellationToken.None);
+        var results = new RcBuilder().BuildTiles(geometry, config, false, true, threads, Task.Factory, cancellation);
 
         var min = geometry.GetMeshBoundsMin();
         var max = geometry.GetMeshBoundsMax();
@@ -51,7 +91,7 @@ public sealed class NavMeshBuild
             maxTiles = Math.Max(1, results.Count),
             maxPolys = 1 << 14,
         };
-        this.mesh.Init(ref parameters, settings.VertsPerPoly);
+        mesh.Init(in parameters, settings.VertsPerPoly);
 
         foreach (var result in results)
         {
@@ -75,24 +115,33 @@ public sealed class NavMeshBuild
             var data = DtNavMeshBuilder.CreateNavMeshData(create);
             if (data == null)
                 continue;
-            this.mesh.AddTile(data, 0, 0, out _);
-            this.Tiles++;
-            this.Polygons += poly.npolys;
+            mesh.AddTile(data, 0, 0, out _);
         }
 
-        this.query = new DtNavMeshQuery(this.mesh);
+        return new NavMesh(mesh, settings);
     }
 
     /// <summary>Nearest walkable point, or null when nothing walkable is close.</summary>
-    public Vector3? Snap(Vector3 point)
+    public Vector3? Snap(Vector3 point) => this.Snap(point, this.settings.SnapHorizontal, this.settings.SnapVertical);
+
+    /// <summary>Nearest walkable point within the given reach, or null.</summary>
+    public Vector3? Snap(Vector3 point, float horizontal, float vertical)
     {
-        var extents = new RcVec3f(this.settings.SnapHorizontal, this.settings.SnapVertical, this.settings.SnapHorizontal);
-        this.query.FindNearestPoly(new RcVec3f(point.X, point.Y, point.Z), extents, this.filter, out var reference, out var nearest, out _);
-        return reference == 0 ? null : new Vector3(nearest.X, nearest.Y, nearest.Z);
+        lock (this.gate)
+        {
+            this.query.FindNearestPoly(new RcVec3f(point.X, point.Y, point.Z), new RcVec3f(horizontal, vertical, horizontal), this.filter, out var reference, out var nearest, out _);
+            return reference == 0 ? null : new Vector3(nearest.X, nearest.Y, nearest.Z);
+        }
     }
 
     /// <summary>Walking path between two points, or null when there is none.</summary>
     public List<Vector3>? FindPath(Vector3 from, Vector3 to, out bool partial)
+    {
+        lock (this.gate)
+            return this.FindPathLocked(from, to, out partial);
+    }
+
+    private List<Vector3>? FindPathLocked(Vector3 from, Vector3 to, out bool partial)
     {
         partial = false;
         var extents = new RcVec3f(this.settings.SnapHorizontal, this.settings.SnapVertical, this.settings.SnapHorizontal);

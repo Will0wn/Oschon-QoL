@@ -7,9 +7,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The navigation code lives in the plugin; the probe compiles the same files. -->
+    <Compile Include="..\..\OschonQoL\Navigation\PcbMesh.cs;..\..\OschonQoL\Navigation\SceneGeometry.cs;..\..\OschonQoL\Navigation\NavGeometry.cs;..\..\OschonQoL\Navigation\NavSettings.cs;..\..\OschonQoL\Navigation\NavMesh.cs;..\..\OschonQoL\Navigation\ZoneGraph.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Lumina" Version="*" />
     <PackageReference Include="Lumina.Excel" Version="*" />
-    <PackageReference Include="DotRecast.Recast" Version="*" />
-    <PackageReference Include="DotRecast.Detour" Version="*" />
+    <PackageReference Include="DotRecast.Recast" Version="2026.3.1" />
+    <PackageReference Include="DotRecast.Detour" Version="2026.3.1" />
   </ItemGroup>
 </Project>

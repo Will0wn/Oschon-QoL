@@ -3,11 +3,39 @@ using System.Numerics;
 using Lumina;
 using Lumina.Excel.Sheets;
 using NavProbe;
+using OschonQoL.Navigation;
 
 // Offline probe: reads the installed game and checks, without the game
 // running, that a territory's collision geometry can be extracted, turned
 // into a navmesh and used to find walking paths between known positions.
 // Usage: NavProbe <sqpack folder> <territory id>
+if (args.Length >= 3 && args[1] == "zones")
+{
+    // Zone lines: NavProbe <sqpack> zones <from territory> <to territory> [<to> ...]
+    var gameData = new GameData(args[0], new LuminaOptions { PanicOnSheetChecksumMismatch = false });
+    var names = gameData.GetExcelSheet<TerritoryType>()!;
+    var watch = Stopwatch.StartNew();
+    var zones = ZoneGraph.Build(gameData);
+    Console.WriteLine($"Zone lines read in {watch.ElapsedMilliseconds} ms: {zones.ZoneCount} zones with exits");
+    var start = uint.Parse(args[2]);
+    foreach (var goal in args.Skip(3).Select(uint.Parse))
+    {
+        var chain = new List<string> { names.GetRow(start).PlaceName.Value.Name.ToString() };
+        var at = start;
+        for (var hop = 0; hop < 30 && at != goal; hop++)
+        {
+            var exit = zones.NextExit(at, goal, Vector3.Zero);
+            if (exit is null) { chain.Add("(no way on foot)"); break; }
+            at = exit.Value.Destination;
+            chain.Add($"{names.GetRow(at).PlaceName.Value.Name} [{at}]");
+        }
+
+        Console.WriteLine($"  to {names.GetRow(goal).PlaceName.Value.Name} [{goal}]: " + string.Join(" > ", chain));
+    }
+
+    return 0;
+}
+
 if (args.Length < 2 || !uint.TryParse(args[1], out var territoryId))
 {
     Console.Error.WriteLine("Usage: NavProbe <sqpack folder> <territory id>");
@@ -19,7 +47,6 @@ var territory = data.GetExcelSheet<TerritoryType>()!.GetRow(territoryId);
 var bgPath = territory.Bg.ToString();
 Console.WriteLine($"Territory {territoryId}: {territory.PlaceName.Value.Name} ({bgPath})");
 
-if (args.Length > 2) SceneGeometry.RotationOrder = args[2];
 var timer = Stopwatch.StartNew();
 var scene = new SceneGeometry(data);
 scene.Load(bgPath);
@@ -31,8 +58,20 @@ Console.WriteLine($"Skipped shapes: {string.Join(", ", scene.SkippedShapes.Selec
 Console.WriteLine($"Triangles: {scene.Indices.Count / 3}, extraction {timer.ElapsedMilliseconds} ms");
 
 timer.Restart();
-var nav = new NavMeshBuild(scene.Vertices, scene.Indices, ReadSettings(), Math.Max(1, Environment.ProcessorCount / 2));
+var settings = ReadSettings();
+var nav = NavMesh.Build(scene.Vertices, scene.Indices, settings, Math.Max(1, Environment.ProcessorCount / 2), CancellationToken.None);
 Console.WriteLine($"Navmesh: {nav.Tiles} tiles, {nav.Polygons} polygons, build {timer.ElapsedMilliseconds} ms");
+
+// Round trip through the disk format the plugin uses as its cache.
+var cacheFile = Path.Combine(Path.GetTempPath(), $"navprobe-{territoryId}.nav");
+timer.Restart();
+nav.Save(cacheFile);
+var saved = timer.ElapsedMilliseconds;
+timer.Restart();
+var reloaded = NavMesh.Load(cacheFile, settings);
+Console.WriteLine($"Cache: {new FileInfo(cacheFile).Length / 1024} KB, save {saved} ms, load {timer.ElapsedMilliseconds} ms, {reloaded.Tiles} tiles, {reloaded.Polygons} polygons after reload");
+File.Delete(cacheFile);
+nav = reloaded;
 
 // Known positions of the territory (NPCs, objects, exits) from the game's own Level sheet.
 var points = data.GetExcelSheet<Level>()!
