@@ -25,8 +25,9 @@ public sealed class MinimapMenu
     private readonly ITextureProvider textures;
     private readonly string iconPath;
     private readonly Action openSettings;
+    private readonly Action openGoTo;
 
-    public MinimapMenu(Configuration configuration, IGameGui gameGui, IClientState clientState, ITextureProvider textures, string iconPath, Action openSettings)
+    public MinimapMenu(Configuration configuration, IGameGui gameGui, IClientState clientState, ITextureProvider textures, string iconPath, Action openSettings, Action openGoTo)
     {
         this.configuration = configuration;
         this.gameGui = gameGui;
@@ -34,6 +35,7 @@ public sealed class MinimapMenu
         this.textures = textures;
         this.iconPath = iconPath;
         this.openSettings = openSettings;
+        this.openGoTo = openGoTo;
     }
 
     /// <summary>What the button's position was worked out from, for the settings window.</summary>
@@ -82,6 +84,8 @@ public sealed class MinimapMenu
             {
                 if (ImGui.MenuItem("Settings"))
                     this.openSettings();
+                if (ImGui.MenuItem("Go to..."))
+                    this.openGoTo();
                 ImGui.EndPopup();
             }
         }

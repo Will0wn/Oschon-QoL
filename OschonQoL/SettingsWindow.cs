@@ -214,6 +214,12 @@ public sealed class SettingsWindow : Window
             ImGui.EndCombo();
         }
 
+        if (Check("Off inside instanced duties (dungeons, trials, raids, PvP)", c.ObjectiveOffInDuty, v => c.ObjectiveOffInDuty = v))
+        {
+            changed = true;
+            this.navigation.Refresh();
+        }
+
         Section("Minimap trail");
         changed |= Check("Show the path on the minimap", c.ObjectiveMinimap, v => c.ObjectiveMinimap = v);
         ImGui.SetNextItemWidth(220f);

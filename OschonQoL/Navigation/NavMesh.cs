@@ -59,7 +59,7 @@ public sealed class NavMesh
     }
 
     /// <summary>Builds the navmesh from collision triangles. Slow: seconds to a minute for a large zone.</summary>
-    public static NavMesh Build(List<Vector3> vertices, List<int> indices, NavSettings settings, int threads, CancellationToken cancellation)
+    public static NavMesh Build(List<Vector3> vertices, List<int> indices, NavSettings settings, int threads, CancellationToken cancellation, Action<int, int>? progress = null)
     {
         var mesh = new DtNavMesh();
         var flat = new float[vertices.Count * 3];
@@ -78,7 +78,7 @@ public sealed class NavMesh
             8, 20, 12f, 1.3f, settings.VertsPerPoly, 6f, 1f,
             true, true, true, new RcAreaModification(WalkableArea), true);
 
-        var results = new RcBuilder().BuildTiles(geometry, config, false, true, threads, Task.Factory, cancellation);
+        var results = new RcBuilder(new ProgressListener(progress)).BuildTiles(geometry, config, false, true, threads, Task.Factory, cancellation);
 
         var min = geometry.GetMeshBoundsMin();
         var max = geometry.GetMeshBoundsMax();
@@ -246,5 +246,11 @@ public sealed class NavMesh
             rank[order[i]] = i;
         this.IslandSizes.AddRange(order.Select(i => sizes[i]));
         return raw.ToDictionary(pair => pair.Key, pair => rank[pair.Value]);
+    }
+
+    // Passes the builder's "tiles done of tiles in all" on to whoever wants to show it.
+    private sealed class ProgressListener(Action<int, int>? report) : IRcBuilderProgressListener
+    {
+        public void OnProgress(int completed, int total) => report?.Invoke(completed, total);
     }
 }

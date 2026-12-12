@@ -15,6 +15,9 @@ public sealed class PathTracker : IDisposable
     private const float FlagHorizontalReach = 10f;
     private const float ObjectiveMovedDistance = 0.5f;
 
+    // The tip is worked out again now and then: the list of unlocked aetherytes fills in a little after login.
+    private const int NoticeLifetimeMilliseconds = 10000;
+
     private readonly Configuration configuration;
     private readonly IFramework framework;
     private readonly IClientState clientState;
@@ -22,6 +25,10 @@ public sealed class PathTracker : IDisposable
     private readonly NavService navigation;
     private readonly ObjectiveSource source;
     private readonly Func<uint, string> zoneName;
+    private readonly AetheryteGuide aetherytes;
+    private (uint From, uint To, bool ZonesKnown) noticeFor;
+    private string? noWayNotice;
+    private long noticeExpiresTick;
 
     private NavMesh? pathMesh;
     private Vector3 pathOrigin;
@@ -29,7 +36,7 @@ public sealed class PathTracker : IDisposable
     private long nextSearchTick;
     private Task? search;
 
-    public PathTracker(Configuration configuration, IFramework framework, IClientState clientState, IObjectTable objects, NavService navigation, ObjectiveSource source, Func<uint, string> zoneName)
+    public PathTracker(Configuration configuration, IFramework framework, IClientState clientState, IObjectTable objects, NavService navigation, ObjectiveSource source, Func<uint, string> zoneName, AetheryteGuide aetherytes)
     {
         this.configuration = configuration;
         this.framework = framework;
@@ -38,6 +45,7 @@ public sealed class PathTracker : IDisposable
         this.navigation = navigation;
         this.source = source;
         this.zoneName = zoneName;
+        this.aetherytes = aetherytes;
         framework.Update += this.OnUpdate;
     }
 
@@ -61,7 +69,8 @@ public sealed class PathTracker : IDisposable
     private void OnUpdate(IFramework _)
     {
         var player = this.objects.LocalPlayer;
-        if (!this.configuration.ObjectiveEnabled || !this.clientState.IsLoggedIn || player is null)
+        var offInDuty = this.configuration.ObjectiveOffInDuty && this.navigation.InDuty;
+        if (!this.configuration.ObjectiveEnabled || offInDuty || !this.clientState.IsLoggedIn || player is null)
         {
             this.Clear();
             return;
@@ -86,7 +95,7 @@ public sealed class PathTracker : IDisposable
                 this.Clear();
                 this.Notice = zones is null
                     ? "Oschon QoL: reading how the zones connect..."
-                    : $"Oschon QoL: no way on foot from here to {this.zoneName(objective.Value.Territory)}.";
+                    : this.NoWayNotice(territory, objective.Value, zones);
                 return;
             }
 
@@ -118,6 +127,28 @@ public sealed class PathTracker : IDisposable
         this.nextSearchTick = Environment.TickCount64 + this.configuration.ObjectiveRepathMilliseconds;
         var hasHeight = objective.Value.HasHeight;
         this.search = Task.Run(() => this.Search(mesh, origin, target, hasHeight));
+    }
+
+    // "No way on foot", with the aetheryte to teleport to when the player has a useful one. Worked out once
+    // per pair of zones, not every frame.
+    private string NoWayNotice(uint territory, Objective objective, ZoneGraph zones)
+    {
+        var key = (territory, objective.Territory, true);
+        if (this.noWayNotice is not null && this.noticeFor == key && Environment.TickCount64 < this.noticeExpiresTick)
+            return this.noWayNotice;
+
+        var text = $"Oschon QoL: no way on foot from here to {this.zoneName(objective.Territory)}.";
+        if (this.aetherytes.Suggest(objective.Territory, objective.Position, zones) is { } tip)
+        {
+            text += tip.Territory == objective.Territory
+                ? $" Tip: teleport to {tip.Name}."
+                : $" Tip: teleport to {tip.Name} ({this.zoneName(tip.Territory)}) and walk from there.";
+        }
+
+        this.noticeFor = key;
+        this.noWayNotice = text;
+        this.noticeExpiresTick = Environment.TickCount64 + NoticeLifetimeMilliseconds;
+        return text;
     }
 
     private void Search(NavMesh mesh, Vector3 origin, Vector3 target, bool hasHeight)

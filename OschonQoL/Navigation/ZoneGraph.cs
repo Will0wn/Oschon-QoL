@@ -85,6 +85,16 @@ public sealed class ZoneGraph
         return best;
     }
 
+    /// <summary>How many zone lines lie between two territories on foot: 0 for the same zone, -1 when there is no way.</summary>
+    public int HopsBetween(uint from, uint to)
+    {
+        if (!this.zoneOfTerritory.TryGetValue(from, out var start) || !this.zoneOfTerritory.TryGetValue(to, out var goal))
+            return -1;
+        if (start == goal)
+            return 0;
+        return this.HopsTo(goal).TryGetValue(start, out var hops) ? hops : -1;
+    }
+
     // Number of zone lines to cross from every zone to the goal (walking the graph backwards from it).
     private Dictionary<uint, int> HopsTo(uint goal)
     {

@@ -36,14 +36,16 @@ public sealed class NavService : IDisposable
     private readonly IPluginLog log;
     private readonly string cacheDirectory;
     private readonly NavSettings settings = new();
+    private readonly Func<bool> skipDuties;
     private CancellationTokenSource? cancellation;
 
-    public NavService(IDataManager data, IClientState clientState, IPluginLog log, string cacheDirectory)
+    public NavService(IDataManager data, IClientState clientState, IPluginLog log, string cacheDirectory, Func<bool> skipDuties)
     {
         this.data = data;
         this.clientState = clientState;
         this.log = log;
         this.cacheDirectory = cacheDirectory;
+        this.skipDuties = skipDuties;
         Directory.CreateDirectory(cacheDirectory);
         Task.Run(this.LoadZones);
         clientState.TerritoryChanged += this.OnTerritoryChanged;
@@ -52,6 +54,9 @@ public sealed class NavService : IDisposable
     }
 
     public NavState State { get; private set; } = NavState.Idle;
+
+    /// <summary>How far the mapping of the zone is, 0 to 100.</summary>
+    public int Progress { get; private set; }
 
     /// <summary>One line for the settings window.</summary>
     public string Status { get; private set; } = "No zone loaded.";
@@ -63,6 +68,16 @@ public sealed class NavService : IDisposable
 
     /// <summary>How the zones connect on foot, or null while it is being read.</summary>
     public ZoneGraph? Zones { get; private set; }
+
+    /// <summary>True when the current territory is an instanced duty (dungeon, trial, raid, PvP).</summary>
+    public bool InDuty { get; private set; }
+
+    /// <summary>Loads the current zone again after a setting changed, using the saved copy when there is one.</summary>
+    public void Refresh()
+    {
+        if (this.Territory != 0)
+            this.Start(this.Territory, rebuild: false);
+    }
 
     /// <summary>Works the current zone out again, ignoring the saved copy.</summary>
     public void Rebuild()
@@ -86,6 +101,7 @@ public sealed class NavService : IDisposable
         this.cancellation = source;
         this.Territory = territory;
         this.Mesh = null;
+        this.InDuty = false;
 
         if (!this.data.GetExcelSheet<TerritoryType>().TryGetRow(territory, out var row) || string.IsNullOrEmpty(row.Bg.ToString()))
         {
@@ -94,9 +110,21 @@ public sealed class NavService : IDisposable
             return;
         }
 
+        // Instanced duties are the territories the Duty Finder knows about, plus the PvP arenas, which it does
+        // not list (checked in the game data: dungeons and Frontline have a duty, Crystalline Conflict arenas only
+        // the PvP mark). Wolves' Den Pier carries the PvP mark too and so counts as one.
+        this.InDuty = row.ContentFinderCondition.RowId != 0 || row.IsPvpZone;
+        if (this.InDuty && this.skipDuties())
+        {
+            this.State = NavState.Idle;
+            this.Status = "Tracking is off inside instanced duties.";
+            return;
+        }
+
         var bgPath = row.Bg.ToString();
         var cacheFile = Path.Combine(this.cacheDirectory, $"{territory}-v{CacheFormat}-{this.GameVersion()}.nav");
         this.State = NavState.Loading;
+        this.Progress = 0;
         this.Status = "Mapping this zone...";
         Task.Run(() => this.Load(territory, bgPath, cacheFile, rebuild, source.Token), source.Token);
     }
@@ -118,7 +146,13 @@ public sealed class NavService : IDisposable
                 scene.Load(bgPath);
                 token.ThrowIfCancellationRequested();
                 var threads = Math.Max(1, Environment.ProcessorCount / BuildThreadDivisor);
-                mesh = NavMesh.Build(scene.Vertices, scene.Indices, this.settings, threads, token);
+                mesh = NavMesh.Build(scene.Vertices, scene.Indices, this.settings, threads, token, (done, total) =>
+                {
+                    if (token.IsCancellationRequested || total <= 0)
+                        return;
+                    this.Progress = Math.Clamp(done * 100 / total, 0, 100);
+                    this.Status = $"Mapping this zone... {this.Progress}%";
+                });
                 token.ThrowIfCancellationRequested();
                 mesh.Save(cacheFile);
                 this.log.Information($"Navmesh of territory {territory} built in {timer.ElapsedMilliseconds} ms: {scene.Indices.Count / 3} triangles, {mesh.Polygons} polygons.");

@@ -110,6 +110,9 @@ public sealed class Configuration : IPluginConfiguration
 
     public ObjectiveMode ObjectiveMode { get; set; } = ObjectiveMode.Auto;
 
+    /// <summary>No tracking and no zone mapping inside instanced duties (dungeons, trials, raids, PvP).</summary>
+    public bool ObjectiveOffInDuty { get; set; } = true;
+
     /// <summary>Dots on the ground along the walking path. Off unless the player turns it on.</summary>
     public bool ObjectiveTrail { get; set; }
 
@@ -187,6 +190,7 @@ public sealed class Configuration : IPluginConfiguration
         var fresh = new Configuration();
         ObjectiveEnabled = fresh.ObjectiveEnabled;
         ObjectiveMode = fresh.ObjectiveMode;
+        ObjectiveOffInDuty = fresh.ObjectiveOffInDuty;
         ObjectiveTrail = fresh.ObjectiveTrail;
         ObjectiveDotStyle = fresh.ObjectiveDotStyle;
         ObjectiveMarker = fresh.ObjectiveMarker;

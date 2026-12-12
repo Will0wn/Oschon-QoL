@@ -18,9 +18,18 @@ public sealed class ObjectiveSource
 
     public ObjectiveSource(Configuration configuration) => this.configuration = configuration;
 
+    /// <summary>A destination picked by the player in the Go to window: it wins over the flag and the quests.</summary>
+    public Objective? Custom { get; set; }
+
     /// <summary>The destination, in this territory or another, or null when there is none.</summary>
     public unsafe Objective? Current(uint territory, Vector3 player)
     {
+        if (this.Custom is { } custom)
+        {
+            // Its height is not known: start looking from the player's own.
+            return custom with { Position = new Vector3(custom.Position.X, player.Y, custom.Position.Z) };
+        }
+
         var mode = this.configuration.ObjectiveMode;
         if (mode != ObjectiveMode.QuestOnly && Flag(territory, player) is { } flag)
             return flag;

@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MinimapMenu minimapMenu;
     private readonly WindowSystem windows = new("OschonQoL");
     private readonly SettingsWindow settings;
+    private readonly GoToWindow goTo;
 
     public Plugin(
         IDalamudPluginInterface pluginInterface,
@@ -43,7 +44,8 @@ public sealed class Plugin : IDalamudPlugin
         ITextureProvider textures,
         ITargetManager targets,
         IDataManager data,
-        IPluginLog log)
+        IPluginLog log,
+        IAetheryteList aetherytes)
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
@@ -60,16 +62,19 @@ public sealed class Plugin : IDalamudPlugin
 
         this.spamF = new SpamFFeature(this.configuration, framework, clientState, gameGui);
 
-        this.navigation = new NavService(data, clientState, log, Path.Combine(pluginInterface.ConfigDirectory.FullName, "navmesh"));
-        this.pathTracker = new PathTracker(this.configuration, framework, clientState, objects, this.navigation, new ObjectiveSource(this.configuration), territory =>
-            data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().TryGetRow(territory, out var row) ? row.PlaceName.Value.Name.ToString() : "another zone");
+        this.navigation = new NavService(data, clientState, log, Path.Combine(pluginInterface.ConfigDirectory.FullName, "navmesh"), () => this.configuration.ObjectiveOffInDuty);
+        var objectiveSource = new ObjectiveSource(this.configuration);
+        this.pathTracker = new PathTracker(this.configuration, framework, clientState, objects, this.navigation, objectiveSource, territory =>
+            data.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().TryGetRow(territory, out var row) ? row.PlaceName.Value.Name.ToString() : "another zone", new AetheryteGuide(data, aetherytes));
         this.minimapTrail = new MinimapTrail(this.configuration, framework, clientState, log, this.pathTracker);
         this.objectiveOverlay = new ObjectiveOverlay(this.configuration, this.pathTracker, this.navigation, gameGui, objects);
 
         this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.navigation, this.Save);
         this.windows.AddWindow(this.settings);
+        this.goTo = new GoToWindow(data, clientState, objectiveSource);
+        this.windows.AddWindow(this.goTo);
         string iconFile = Path.Combine(mediaDirectory, "icon.png");
-        this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true);
+        this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true, () => this.goTo.IsOpen = true);
         this.settings.MenuButtonMeasured = () => this.minimapMenu.Measured;
         this.settings.MinimapTrailPlaced = () => this.minimapTrail.Placed;
 
@@ -78,7 +83,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += this.settings.Toggle;
         commands.AddHandler(Command, new CommandInfo(this.OnCommand)
         {
-            HelpMessage = "Toggle crosshair mode. \"/oschon config\" opens the settings.",
+            HelpMessage = "Toggle crosshair mode. \"/oschon config\" opens the settings, \"/oschon goto\" the Go to window.",
         });
     }
 
@@ -113,6 +118,12 @@ public sealed class Plugin : IDalamudPlugin
         if (parts.Length == 0)
         {
             this.crosshairMode.Toggle();
+            return;
+        }
+
+        if (parts.Length == 1 && parts[0] == "goto")
+        {
+            this.goTo.Toggle();
             return;
         }
 

@@ -59,7 +59,7 @@ Console.WriteLine($"Triangles: {scene.Indices.Count / 3}, extraction {timer.Elap
 
 timer.Restart();
 var settings = ReadSettings();
-var nav = NavMesh.Build(scene.Vertices, scene.Indices, settings, Math.Max(1, Environment.ProcessorCount / 2), CancellationToken.None);
+var nav = NavMesh.Build(scene.Vertices, scene.Indices, settings, Math.Max(1, Environment.ProcessorCount / 2), CancellationToken.None, (done, total) => { if (done % 500 == 0 || done == total) Console.WriteLine($"  progress {done}/{total}"); });
 Console.WriteLine($"Navmesh: {nav.Tiles} tiles, {nav.Polygons} polygons, build {timer.ElapsedMilliseconds} ms");
 
 // Round trip through the disk format the plugin uses as its cache.

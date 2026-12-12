@@ -81,7 +81,7 @@ public sealed class ObjectiveOverlay
         if (this.configuration.ObjectiveMarker)
             this.DrawMarker(draw, player.Position, objective, colour, shadow);
         if (this.navigation.State == NavState.Loading)
-            DrawStatus(draw, "Oschon QoL: mapping this zone, the path will appear when it is done.", colour, shadow);
+            DrawStatus(draw, $"Oschon QoL: mapping this zone, {this.navigation.Progress}%. The path will appear when it is done.", colour, shadow);
         else if (this.tracker.Path is not null && this.tracker.Partial)
             DrawStatus(draw, "Oschon QoL: no walking path all the way; showing the closest point.", colour, shadow);
     }
