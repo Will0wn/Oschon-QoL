@@ -56,6 +56,7 @@ One button on the rim of the minimap opens the plugin's menu: Settings and Go to
 | `/oschon` | Enter or leave crosshair mode |
 | `/oschon config` | Open the settings |
 | `/oschon goto` | Open the Go to window |
+| `/oschon glamour` | Open the glamour advisor |
 | `/oschon size <pixels>` | Set the crosshair size |
 | `/oschon input sendinput` or `message` | Choose how the camera lock reaches the game |
 
