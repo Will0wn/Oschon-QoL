@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Project notes for Claude Code, kept local
+CLAUDE.md

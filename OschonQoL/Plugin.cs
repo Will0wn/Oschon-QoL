@@ -1,0 +1,124 @@
+using System;
+using System.Globalization;
+using System.IO;
+using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using OschonQoL.Crosshair;
+using OschonQoL.SpamF;
+
+namespace OschonQoL;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    private const string Command = "/oschon";
+
+    private readonly IDalamudPluginInterface pluginInterface;
+    private readonly ICommandManager commands;
+    private readonly IChatGui chat;
+    private readonly Configuration configuration;
+    private readonly CrosshairMode crosshairMode;
+    private readonly CrosshairOverlay crosshairOverlay;
+    private readonly SpamFFeature spamF;
+    private readonly WindowSystem windows = new("OschonQoL");
+    private readonly SettingsWindow settings;
+
+    public Plugin(
+        IDalamudPluginInterface pluginInterface,
+        ICommandManager commands,
+        IChatGui chat,
+        IFramework framework,
+        IClientState clientState,
+        ICondition condition,
+        IObjectTable objects,
+        IGameGui gameGui,
+        ITextureProvider textures,
+        ITargetManager targets)
+    {
+        this.pluginInterface = pluginInterface;
+        this.commands = commands;
+        this.chat = chat;
+
+        this.configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        this.configuration.Validate();
+
+        string mediaDirectory = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName!, "Media");
+        this.crosshairMode = new CrosshairMode(this.configuration, framework, clientState, condition);
+        var aim = new CrosshairAim(this.configuration, objects, gameGui);
+        var targeting = new CrosshairTargeting(this.configuration, aim, targets);
+        this.crosshairOverlay = new CrosshairOverlay(this.configuration, this.crosshairMode, aim, targeting, textures, mediaDirectory);
+
+        this.spamF = new SpamFFeature(this.configuration, framework, clientState, gameGui);
+
+        this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.Save);
+        this.windows.AddWindow(this.settings);
+
+        pluginInterface.UiBuilder.Draw += this.Draw;
+        pluginInterface.UiBuilder.OpenConfigUi += this.settings.Toggle;
+        pluginInterface.UiBuilder.OpenMainUi += this.settings.Toggle;
+        commands.AddHandler(Command, new CommandInfo(this.OnCommand)
+        {
+            HelpMessage = "Toggle crosshair mode. \"/oschon config\" opens the settings.",
+        });
+    }
+
+    public void Dispose()
+    {
+        this.commands.RemoveHandler(Command);
+        this.pluginInterface.UiBuilder.Draw -= this.Draw;
+        this.pluginInterface.UiBuilder.OpenConfigUi -= this.settings.Toggle;
+        this.pluginInterface.UiBuilder.OpenMainUi -= this.settings.Toggle;
+        this.windows.RemoveAllWindows();
+        this.spamF.Dispose();
+        this.crosshairMode.Dispose();
+        this.crosshairOverlay.Dispose();
+    }
+
+    private void Draw()
+    {
+        this.crosshairOverlay.Draw();
+        this.windows.Draw();
+    }
+
+    private void Save() => this.pluginInterface.SavePluginConfig(this.configuration);
+
+    private void OnCommand(string command, string arguments)
+    {
+        var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0)
+        {
+            this.crosshairMode.Toggle();
+            return;
+        }
+
+        if (parts.Length == 1 && parts[0] is "config" or "settings")
+        {
+            this.settings.Toggle();
+            return;
+        }
+
+        if (parts.Length == 2 && parts[0] == "size"
+            && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float size))
+        {
+            this.configuration.CrosshairSize = size;
+        }
+        else if (parts.Length == 2 && parts[0] == "input" && parts[1] == "sendinput")
+        {
+            this.configuration.Input = MouseLookInput.SendInput;
+        }
+        else if (parts.Length == 2 && parts[0] == "input" && parts[1] == "message")
+        {
+            this.configuration.Input = MouseLookInput.WindowMessage;
+        }
+        else
+        {
+            this.chat.PrintError($"Oschon QoL: unknown option \"{arguments}\".");
+            return;
+        }
+
+        this.configuration.Validate();
+        this.Save();
+        this.chat.Print($"Oschon QoL: crosshair size {this.configuration.CrosshairSize:0}, input {this.configuration.Input}.");
+    }
+}
