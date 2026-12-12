@@ -2,6 +2,16 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
+## Unreleased
+
+### Added
+
+- Glamour tab: "Check my gear" lists the gear in your inventory and Armoury Chest and says, piece by piece, whether to wear it, put it in the Armoire (free) or in the Glamour Dresser (one Glamour Prism).
+
+### Changed
+
+- The plugin description is shorter and split by feature.
+
 ## 0.2.0 - 2026-12-12
 
 ### Added

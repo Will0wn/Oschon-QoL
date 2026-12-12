@@ -45,7 +45,8 @@ public sealed class Plugin : IDalamudPlugin
         ITargetManager targets,
         IDataManager data,
         IPluginLog log,
-        IAetheryteList aetherytes)
+        IAetheryteList aetherytes,
+        IGameInventory inventory)
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
@@ -70,6 +71,7 @@ public sealed class Plugin : IDalamudPlugin
         this.objectiveOverlay = new ObjectiveOverlay(this.configuration, this.pathTracker, this.navigation, gameGui, objects);
 
         this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.navigation, this.Save);
+        this.settings.Glamour = new OschonQoL.Glamour.GlamourAdvisor(data, inventory, objects);
         this.windows.AddWindow(this.settings);
         this.goTo = new GoToWindow(data, clientState, objectiveSource);
         this.windows.AddWindow(this.goTo);
