@@ -88,6 +88,8 @@ public sealed class MinimapMenu
                     this.openSettings();
                 if (ImGui.MenuItem("Go to..."))
                     this.openGoTo();
+                if (ImGui.MenuItem("Glamour advisor"))
+                    this.openGlamour();
                 ImGui.EndPopup();
             }
         }

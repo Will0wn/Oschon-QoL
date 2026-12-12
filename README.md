@@ -45,9 +45,19 @@ The path is worked out by the plugin itself, from the game's own scenery, with n
 
 Pick a zone, type the coordinates the map shows (for example 32.6 and 36.9) and press **Track**. **Stop tracking** goes back to flag and quests.
 
+### Glamour advisor
+
+Lists the gear in your inventory and Armoury Chest and says what to do with each piece:
+
+- **Wear it**: better than what your current job wears in that slot.
+- **Armoire**: the Armoire takes it, for free.
+- **Glamour Dresser**: goes in the Glamour Dresser, at one Glamour Prism.
+
+It does not know what is already in the Glamour Dresser.
+
 ### Menu button
 
-One button on the rim of the minimap opens the plugin's menu: Settings and Go to. It can be moved around the rim, resized or hidden.
+One button on the rim of the minimap opens the plugin's menu: Settings, Go to and Glamour advisor. It can be moved around the rim, resized or hidden.
 
 ## Commands
 

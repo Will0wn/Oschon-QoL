@@ -2,7 +2,6 @@ using System;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using OschonQoL.Crosshair;
-using OschonQoL.Glamour;
 using OschonQoL.Navigation;
 using OschonQoL.SpamF;
 

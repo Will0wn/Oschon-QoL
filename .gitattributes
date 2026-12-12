@@ -1,0 +1,4 @@
+# Keep text files with LF line endings on every machine, so scripted edits behave the same everywhere.
+* text=auto eol=lf
+*.tga binary
+*.png binary

@@ -2,6 +2,12 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
+## 0.2.2 - 2026-12-12
+
+### Fixed
+
+- "Glamour advisor" was missing from the minimap button's menu in 0.2.1 (the window only opened with `/oschon glamour`).
+
 ## 0.2.1 - 2026-12-12
 
 ### Added

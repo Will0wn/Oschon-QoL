@@ -3,7 +3,7 @@
     "Author": "Willown",
     "Name": "Oschon QoL",
     "InternalName": "OschonQoL",
-    "AssemblyVersion": "0.2.1.0",
+    "AssemblyVersion": "0.2.2.0",
     "Punchline": "Aim with a crosshair, talk with one key, follow a path to your objective.",
     "Description": "Small comforts for everyday play.\n\nCrosshair mode: tap Alt and the camera follows the mouse, with a crosshair to aim and target.\n\nSpam F: one key to talk to NPCs, go on through dialogs, accept and hand in quests. Choices stay yours.\n\nObjective Tracker: a trail on the minimap and on the ground to your flag, quest objective or any coordinates. It crosses zones, and tells you which aetheryte to take when there is no way on foot.\n\nGlamour advisor: what to wear, what goes in the Armoire and what in the Glamour Dresser.\n\nEverything opens from the button on the minimap, or with /oschon config.",
     "ApplicableVersion": "any",
@@ -19,13 +19,13 @@
     "DalamudApiLevel": 15,
     "LoadPriority": 0,
     "IconUrl": "https://raw.githubusercontent.com/Will0wn/Oschon-QoL/main/OschonQoL/images/icon.png",
-    "Changelog": "Added: Glamour advisor (what to wear, what goes in the Armoire, what in the Glamour Dresser), in the minimap button's menu. Changed: shorter plugin description.",
+    "Changelog": "Fixed: Glamour advisor was missing from the minimap button's menu. Added in 0.2.1: Glamour advisor (what to wear, what goes in the Armoire, what in the Glamour Dresser).",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
-    "LastUpdate": 1797109873,
-    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.1/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.1/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.1/latest.zip"
+    "LastUpdate": 1797110067,
+    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.2/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.2/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.2/latest.zip"
   }
 ]
