@@ -3,22 +3,29 @@
     "Author": "Willown",
     "Name": "Oschon QoL",
     "InternalName": "OschonQoL",
-    "AssemblyVersion": "0.1.1.0",
+    "AssemblyVersion": "0.2.0.0",
     "Punchline": "Quality of life for Final Fantasy XIV.",
-    "Description": "Crosshair mode: tap a key to lock the camera to the mouse and aim with a crosshair in the middle of the screen. Spam F: press F to talk to the nearest NPC, go on through dialogs, accept and hand in quests; choices stay yours.",
+    "Description": "Crosshair mode: tap a key to lock the camera to the mouse and aim with a crosshair in the middle of the screen. Spam F: press F to talk to the nearest NPC, go on through dialogs, accept and hand in quests; choices stay yours. Objective Tracker: the walking path to your flag, quest objective or chosen coordinates, on the minimap and on the ground, across zones.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Will0wn/Oschon-QoL",
-    "Tags": ["crosshair", "camera", "quests", "qol"],
+    "Tags": [
+      "crosshair",
+      "camera",
+      "quests",
+      "navigation",
+      "minimap",
+      "qol"
+    ],
     "DalamudApiLevel": 15,
     "LoadPriority": 0,
     "IconUrl": "https://raw.githubusercontent.com/Will0wn/Oschon-QoL/main/OschonQoL/images/icon.png",
-    "Changelog": "Fixed: the plugin icon was missing after installing from the repository link.",
+    "Changelog": "Added: Objective Tracker (walking path on the minimap and on the ground, destination marker, routes across zones, teleport tip), Go to window, minimap menu button, Reset to defaults. Fixed: the plugin icon was missing after installing from the repository link.",
     "IsHide": false,
     "IsTestingExclusive": false,
     "DownloadCount": 0,
-    "LastUpdate": 1797094014,
-    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.1.1/latest.zip"
+    "LastUpdate": 1797108331,
+    "DownloadLinkInstall": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Will0wn/Oschon-QoL/releases/download/v0.2.0/latest.zip"
   }
 ]

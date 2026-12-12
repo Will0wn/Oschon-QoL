@@ -2,22 +2,23 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
-## Unreleased
+## 0.2.0 - 2026-12-12
+
+### Added
+
+- Objective Tracker: leads you to the flag on the map or to the nearest objective of a tracked quest.
+  - The walking path shows on the minimap as a row of small dots, and optionally as dots on the ground, plain or glowing (off by default).
+  - A golden pointer in the style of the crosshair marks the destination, or sits on the screen edge towards it, with the distance.
+  - A destination in another zone leads to the zone line that gets closer to it, zone after zone. Where no walk exists the plugin says so and tips the aetheryte to teleport to, among the ones you have unlocked.
+  - The path is worked out by the plugin itself from the game's own scenery. The first visit to a zone takes up to a minute to map, with a percentage on screen, then the map is saved.
+  - It stays off inside instanced duties (dungeons, trials, raids, PvP) and does not map them. A checkbox turns this off.
+- Go to (`/oschon goto`): pick a zone, type the map coordinates, press Track.
+- A button on the rim of the minimap that opens the plugin's menu: Settings and Go to. Position, size and visibility are in the new "Menu button" tab, with "Auto adjust" to put it back on the rim.
+- "Reset to defaults" at the bottom of every settings tab, for that tab only.
 
 ### Changed
 
 - New installs start with the crosshair 5% above the middle of the screen and with targeting on "Aim". Saved settings are not touched.
-
-### Added
-
-- "Reset to defaults" at the bottom of every settings tab, for that tab only.
-- A button on the rim of the minimap that opens the plugin's menu; its first entry opens the settings. Position, size and visibility are in the new "Menu button" tab.
-- Objective Tracker: a marker over your destination (on the screen edge when it is out of view). The destination is the flag on the map or the nearest objective of a tracked quest, inside the zone you are in.
-- The walking path shows on the minimap, as a row of small markers, and optionally as dots on the ground (off by default).
-- A destination in another zone leads to the zone line that gets closer to it, zone after zone. Zones joined only by teleport, ferry, airship or a talk with an NPC are not linked: the plugin says so, and tips the aetheryte to teleport to among the ones you have unlocked.
-- The path is worked out by the plugin itself from the game's own scenery. The first visit to a zone takes up to a minute to map, then the map is saved.
-
-## 0.1.1 - 2026-12-12
 
 ### Fixed
 
