@@ -2,6 +2,12 @@
 
 Newest first. Each version lists what was added, changed and fixed.
 
+## Unreleased
+
+### Fixed
+
+- The glamour advisor only looked at the job in use, so it could send gear another job still wears to the Armoire. It now reads the saved gear sets of every job: a piece in a gear set is marked "Keep", and a piece a job without a gear set could be wearing is marked "Look first". Pieces already in the Armoire that a job still needs are listed as "Take it back" (open the Armoire once so they can be read).
+
 ## 0.2.2 - 2026-12-12
 
 ### Fixed
