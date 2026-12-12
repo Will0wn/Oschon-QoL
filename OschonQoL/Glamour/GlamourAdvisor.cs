@@ -52,13 +52,17 @@ public sealed class GlamourAdvisor
     private readonly IDataManager data;
     private readonly IGameInventory inventory;
     private readonly IObjectTable objects;
-    private HashSet<uint>? armoireItems;
+    private readonly System.Threading.Tasks.Task<HashSet<uint>> armoireItems;
 
     public GlamourAdvisor(IDataManager data, IGameInventory inventory, IObjectTable objects)
     {
         this.data = data;
         this.inventory = inventory;
         this.objects = objects;
+
+        // Reading the Armoire list takes a few hundred milliseconds: do it once, off the game thread.
+        this.armoireItems = System.Threading.Tasks.Task.Run(() =>
+            data.GetExcelSheet<Cabinet>().Select(row => row.Item.RowId).Where(id => id != 0).ToHashSet());
     }
 
     /// <summary>Call on the game thread. Empty when the player is not in the world.</summary>
@@ -69,7 +73,8 @@ public sealed class GlamourAdvisor
         if (player is null)
             return entries;
 
-        this.armoireItems ??= this.data.GetExcelSheet<Cabinet>().Select(row => row.Item.RowId).Where(id => id != 0).ToHashSet();
+        if (!this.armoireItems.IsCompletedSuccessfully)
+            return entries;
         var items = this.data.GetExcelSheet<Item>();
         var job = player.ClassJob.ValueNullable?.Abbreviation.ToString() ?? string.Empty;
         var canWear = typeof(ClassJobCategory).GetProperty(job, BindingFlags.Public | BindingFlags.Instance);
@@ -112,7 +117,7 @@ public sealed class GlamourAdvisor
                 return new GlamourEntry(name, where, itemLevel, GlamourAdvice.Wear, $"Item level {itemLevel}, you wear {current} there: put it on first.");
         }
 
-        if (this.armoireItems!.Contains(item.RowId))
+        if (this.armoireItems.Result.Contains(item.RowId))
             return new GlamourEntry(name, where, itemLevel, GlamourAdvice.Armoire, "The Armoire takes it for free.");
 
         return new GlamourEntry(name, where, itemLevel, GlamourAdvice.Dresser, "Glamour Dresser, one Glamour Prism.");
