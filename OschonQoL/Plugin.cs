@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WindowSystem windows = new("OschonQoL");
     private readonly SettingsWindow settings;
     private readonly GoToWindow goTo;
+    private readonly OschonQoL.Glamour.GlamourWindow glamour;
 
     public Plugin(
         IDalamudPluginInterface pluginInterface,
@@ -71,12 +72,13 @@ public sealed class Plugin : IDalamudPlugin
         this.objectiveOverlay = new ObjectiveOverlay(this.configuration, this.pathTracker, this.navigation, gameGui, objects);
 
         this.settings = new SettingsWindow(this.configuration, this.crosshairMode, this.spamF, this.navigation, this.Save);
-        this.settings.Glamour = new OschonQoL.Glamour.GlamourAdvisor(data, inventory, objects);
         this.windows.AddWindow(this.settings);
         this.goTo = new GoToWindow(data, clientState, objectiveSource);
         this.windows.AddWindow(this.goTo);
+        this.glamour = new OschonQoL.Glamour.GlamourWindow(new OschonQoL.Glamour.GlamourAdvisor(data, inventory, objects));
+        this.windows.AddWindow(this.glamour);
         string iconFile = Path.Combine(mediaDirectory, "icon.png");
-        this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true, () => this.goTo.IsOpen = true);
+        this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true, () => this.goTo.IsOpen = true, () => this.glamour.IsOpen = true);
         this.settings.MenuButtonMeasured = () => this.minimapMenu.Measured;
         this.settings.MinimapTrailPlaced = () => this.minimapTrail.Placed;
 
@@ -85,7 +87,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += this.settings.Toggle;
         commands.AddHandler(Command, new CommandInfo(this.OnCommand)
         {
-            HelpMessage = "Toggle crosshair mode. \"/oschon config\" opens the settings, \"/oschon goto\" the Go to window.",
+            HelpMessage = "Toggle crosshair mode. \"/oschon config\" opens the settings, \"/oschon goto\" the Go to window, \"/oschon glamour\" the glamour advisor.",
         });
     }
 
@@ -120,6 +122,12 @@ public sealed class Plugin : IDalamudPlugin
         if (parts.Length == 0)
         {
             this.crosshairMode.Toggle();
+            return;
+        }
+
+        if (parts.Length == 1 && parts[0] == "glamour")
+        {
+            this.glamour.Toggle();
             return;
         }
 

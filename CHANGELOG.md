@@ -6,7 +6,7 @@ Newest first. Each version lists what was added, changed and fixed.
 
 ### Added
 
-- Glamour tab: "Check my gear" lists the gear in your inventory and Armoury Chest and says, piece by piece, whether to wear it, put it in the Armoire (free) or in the Glamour Dresser (one Glamour Prism).
+- Glamour advisor, in the minimap button's menu (or `/oschon glamour`): it lists the gear in your inventory and Armoury Chest and says, piece by piece, whether to wear it, put it in the Armoire (free) or in the Glamour Dresser (one Glamour Prism).
 
 ### Changed
 
