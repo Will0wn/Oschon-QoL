@@ -71,6 +71,7 @@ public sealed class Plugin : IDalamudPlugin
         string iconFile = Path.Combine(mediaDirectory, "icon.png");
         this.minimapMenu = new MinimapMenu(this.configuration, gameGui, clientState, textures, iconFile, () => this.settings.IsOpen = true);
         this.settings.MenuButtonMeasured = () => this.minimapMenu.Measured;
+        this.settings.MinimapTrailPlaced = () => this.minimapTrail.Placed;
 
         pluginInterface.UiBuilder.Draw += this.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += this.settings.Toggle;

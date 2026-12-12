@@ -37,6 +37,16 @@ public enum ObjectiveMode
     QuestOnly,
 }
 
+/// <summary>How the dots on the ground look.</summary>
+public enum GroundDotStyle
+{
+    /// <summary>Plain filled dots.</summary>
+    Dots,
+
+    /// <summary>Glowing motes with light flowing towards the destination.</summary>
+    Glow,
+}
+
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
@@ -106,11 +116,16 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Marker over the destination, or on the screen edge towards it.</summary>
     public bool ObjectiveMarker { get; set; } = true;
 
+    public GroundDotStyle ObjectiveDotStyle { get; set; } = GroundDotStyle.Glow;
+
+    /// <summary>Length of the destination pointer, in pixels.</summary>
+    public float ObjectiveMarkerSize { get; set; } = 30f;
+
     /// <summary>How far ahead the dots go, in metres.</summary>
     public float ObjectiveTrailLength { get; set; } = 80f;
 
     /// <summary>Metres between two dots.</summary>
-    public float ObjectiveDotSpacing { get; set; } = 2f;
+    public float ObjectiveDotSpacing { get; set; } = 10f;
 
     /// <summary>Dot radius, in pixels.</summary>
     public float ObjectiveDotSize { get; set; } = 3.5f;
@@ -120,14 +135,14 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>The path as a row of small markers on the minimap.</summary>
     public bool ObjectiveMinimap { get; set; } = true;
 
-    /// <summary>Game icon used for each marker of the minimap trail (60424 = small orange dot).</summary>
-    public int ObjectiveMinimapIcon { get; set; } = 60424;
+    /// <summary>Game icon used for each marker of the minimap trail (60403 = small green dot).</summary>
+    public int ObjectiveMinimapIcon { get; set; } = 60403;
 
     /// <summary>Scale handed to the game for those markers (0 = the game's default size).</summary>
     public int ObjectiveMinimapScale { get; set; }
 
     /// <summary>Metres between two markers of the minimap trail.</summary>
-    public float ObjectiveMinimapSpacing { get; set; } = 8f;
+    public float ObjectiveMinimapSpacing { get; set; } = 16f;
 
     /// <summary>How far ahead the minimap trail goes, in metres.</summary>
     public float ObjectiveMinimapLength { get; set; } = 200f;
@@ -173,7 +188,9 @@ public sealed class Configuration : IPluginConfiguration
         ObjectiveEnabled = fresh.ObjectiveEnabled;
         ObjectiveMode = fresh.ObjectiveMode;
         ObjectiveTrail = fresh.ObjectiveTrail;
+        ObjectiveDotStyle = fresh.ObjectiveDotStyle;
         ObjectiveMarker = fresh.ObjectiveMarker;
+        ObjectiveMarkerSize = fresh.ObjectiveMarkerSize;
         ObjectiveTrailLength = fresh.ObjectiveTrailLength;
         ObjectiveDotSpacing = fresh.ObjectiveDotSpacing;
         ObjectiveDotSize = fresh.ObjectiveDotSize;
@@ -216,10 +233,12 @@ public sealed class Configuration : IPluginConfiguration
         MenuButtonDistance = Math.Clamp(MenuButtonDistance, 0.2f, 2f);
         MenuButtonSize = Math.Clamp(MenuButtonSize, 16f, 96f);
         if (!Enum.IsDefined(ObjectiveMode)) ObjectiveMode = ObjectiveMode.Auto;
+        if (!Enum.IsDefined(ObjectiveDotStyle)) ObjectiveDotStyle = GroundDotStyle.Glow;
         ObjectiveTrailLength = Math.Clamp(ObjectiveTrailLength, 10f, 500f);
         ObjectiveDotSpacing = Math.Clamp(ObjectiveDotSpacing, 0.5f, 20f);
         ObjectiveDotSize = Math.Clamp(ObjectiveDotSize, 1f, 20f);
-        if (ObjectiveMinimapIcon is < 1 or > 999999) ObjectiveMinimapIcon = 60424;
+        ObjectiveMarkerSize = Math.Clamp(ObjectiveMarkerSize, 10f, 120f);
+        if (ObjectiveMinimapIcon is < 1 or > 999999) ObjectiveMinimapIcon = 60403;
         ObjectiveMinimapScale = Math.Clamp(ObjectiveMinimapScale, 0, 400);
         ObjectiveMinimapSpacing = Math.Clamp(ObjectiveMinimapSpacing, 2f, 50f);
         ObjectiveMinimapLength = Math.Clamp(ObjectiveMinimapLength, 20f, 1000f);

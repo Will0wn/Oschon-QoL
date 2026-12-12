@@ -17,6 +17,9 @@ public sealed class SettingsWindow : Window
 
     /// <summary>Text shown under the menu button settings: what its position was worked out from.</summary>
     public Func<string>? MenuButtonMeasured { get; set; }
+
+    /// <summary>Text shown under the minimap trail settings: how many markers could be placed.</summary>
+    public Func<string>? MinimapTrailPlaced { get; set; }
     private readonly KeyPicker toggleKey = new("ToggleKey", "Toggle key (tap)");
     private readonly KeyPicker spamKey = new("SpamFKey", "Key to press");
     private readonly KeyPicker confirmKey = new("SpamFConfirmKey", "The game's Confirm key");
@@ -85,12 +88,14 @@ public sealed class SettingsWindow : Window
         _ => "Off",
     };
 
+    private static readonly System.Numerics.Vector4 SectionColour = new(1f, 0.82f, 0.25f, 1f);
+
     // Small dots among the game's own map icons.
     private static readonly (int Icon, string Name)[] MinimapIcons =
     [
+        (60403, "Green dot"),
         (60424, "Orange dot"),
         (60422, "Red dot"),
-        (60403, "Green dot"),
         (60421, "Blue dot"),
         (60444, "Grey dot"),
     ];
@@ -105,6 +110,12 @@ public sealed class SettingsWindow : Window
 
         return "Icon " + icon;
     }
+
+    private static string GroundStyleLabel(GroundDotStyle style) => style switch
+    {
+        GroundDotStyle.Glow => "Glow",
+        _ => "Dots",
+    };
 
     private static string ObjectiveLabel(ObjectiveMode mode) => mode switch
     {
@@ -181,26 +192,21 @@ public sealed class SettingsWindow : Window
     private bool DrawObjectives()
     {
         bool changed = false;
+        var c = this.configuration;
 
-        ImGui.TextUnformatted("Shows the walking path to where you are going as dots on the ground,");
-        ImGui.TextUnformatted("on the minimap, and a marker over the destination. To another zone it leads to the zone line.");
+        ImGui.TextUnformatted("Leads you to where you are going: the flag on the map, or a quest objective.");
+        ImGui.TextUnformatted("To another zone it leads to the zone line.");
         ImGui.Spacing();
 
-        bool enabled = this.configuration.ObjectiveEnabled;
-        if (ImGui.Checkbox("Enabled##Objectives", ref enabled))
-        {
-            this.configuration.ObjectiveEnabled = enabled;
-            changed = true;
-        }
-
+        changed |= Check("Enabled##Objectives", c.ObjectiveEnabled, v => c.ObjectiveEnabled = v);
         ImGui.SetNextItemWidth(360f);
-        if (ImGui.BeginCombo("Destination", ObjectiveLabel(this.configuration.ObjectiveMode)))
+        if (ImGui.BeginCombo("Destination", ObjectiveLabel(c.ObjectiveMode)))
         {
             foreach (var mode in Enum.GetValues<ObjectiveMode>())
             {
-                if (ImGui.Selectable(ObjectiveLabel(mode), mode == this.configuration.ObjectiveMode))
+                if (ImGui.Selectable(ObjectiveLabel(mode), mode == c.ObjectiveMode))
                 {
-                    this.configuration.ObjectiveMode = mode;
+                    c.ObjectiveMode = mode;
                     changed = true;
                 }
             }
@@ -208,35 +214,16 @@ public sealed class SettingsWindow : Window
             ImGui.EndCombo();
         }
 
-        bool trail = this.configuration.ObjectiveTrail;
-        if (ImGui.Checkbox("Dots along the path", ref trail))
-        {
-            this.configuration.ObjectiveTrail = trail;
-            changed = true;
-        }
-
-        bool marker = this.configuration.ObjectiveMarker;
-        if (ImGui.Checkbox("Marker over the destination", ref marker))
-        {
-            this.configuration.ObjectiveMarker = marker;
-            changed = true;
-        }
-
-        bool minimap = this.configuration.ObjectiveMinimap;
-        if (ImGui.Checkbox("Trail on the minimap", ref minimap))
-        {
-            this.configuration.ObjectiveMinimap = minimap;
-            changed = true;
-        }
-
+        Section("Minimap trail");
+        changed |= Check("Show the path on the minimap", c.ObjectiveMinimap, v => c.ObjectiveMinimap = v);
         ImGui.SetNextItemWidth(220f);
-        if (ImGui.BeginCombo("Minimap marker", MinimapIconLabel(this.configuration.ObjectiveMinimapIcon)))
+        if (ImGui.BeginCombo("Marker##Minimap", MinimapIconLabel(c.ObjectiveMinimapIcon)))
         {
             foreach (var (icon, _) in MinimapIcons)
             {
-                if (ImGui.Selectable(MinimapIconLabel(icon), icon == this.configuration.ObjectiveMinimapIcon))
+                if (ImGui.Selectable(MinimapIconLabel(icon), icon == c.ObjectiveMinimapIcon))
                 {
-                    this.configuration.ObjectiveMinimapIcon = icon;
+                    c.ObjectiveMinimapIcon = icon;
                     changed = true;
                 }
             }
@@ -244,57 +231,54 @@ public sealed class SettingsWindow : Window
             ImGui.EndCombo();
         }
 
-        float minimapSpacing = this.configuration.ObjectiveMinimapSpacing;
+        changed |= Slide("Distance between markers (m)##Minimap", c.ObjectiveMinimapSpacing, 2f, 50f, "%.0f", v => c.ObjectiveMinimapSpacing = v);
+        changed |= Slide("Length shown (m)##Minimap", c.ObjectiveMinimapLength, 20f, 1000f, "%.0f", v => c.ObjectiveMinimapLength = v);
+        int minimapScale = c.ObjectiveMinimapScale;
         ImGui.SetNextItemWidth(220f);
-        if (ImGui.SliderFloat("Distance between minimap markers (m)", ref minimapSpacing, 2f, 50f, "%.0f"))
+        if (ImGui.SliderInt("Marker scale (0 = default)##Minimap", ref minimapScale, 0, 400))
         {
-            this.configuration.ObjectiveMinimapSpacing = minimapSpacing;
+            c.ObjectiveMinimapScale = minimapScale;
             changed = true;
         }
 
-        int minimapScale = this.configuration.ObjectiveMinimapScale;
+        if (this.MinimapTrailPlaced is { } placed)
+            ImGui.TextUnformatted(placed());
+
+        Section("Dots along the path (on the ground)");
+        changed |= Check("Show dots on the ground", c.ObjectiveTrail, v => c.ObjectiveTrail = v);
         ImGui.SetNextItemWidth(220f);
-        if (ImGui.SliderInt("Minimap marker scale (0 = default)", ref minimapScale, 0, 400))
+        if (ImGui.BeginCombo("Style##Ground", GroundStyleLabel(c.ObjectiveDotStyle)))
         {
-            this.configuration.ObjectiveMinimapScale = minimapScale;
+            foreach (var style in Enum.GetValues<GroundDotStyle>())
+            {
+                if (ImGui.Selectable(GroundStyleLabel(style), style == c.ObjectiveDotStyle))
+                {
+                    c.ObjectiveDotStyle = style;
+                    changed = true;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        changed |= Slide("Distance between dots (m)##Ground", c.ObjectiveDotSpacing, 0.5f, 20f, "%.1f", v => c.ObjectiveDotSpacing = v);
+        changed |= Slide("Length shown (m)##Ground", c.ObjectiveTrailLength, 10f, 500f, "%.0f", v => c.ObjectiveTrailLength = v);
+        changed |= Slide("Dot size##Ground", c.ObjectiveDotSize, 1f, 20f, "%.1f", v => c.ObjectiveDotSize = v);
+
+        Section("Destination marker");
+        changed |= Check("Show a marker over the destination", c.ObjectiveMarker, v => c.ObjectiveMarker = v);
+        changed |= Slide("Marker size##Destination", c.ObjectiveMarkerSize, 10f, 120f, "%.0f", v => c.ObjectiveMarkerSize = v);
+
+        Section("Colour");
+        var colour = c.ObjectiveColor;
+        ImGui.SetNextItemWidth(220f);
+        if (ImGui.ColorEdit4("Dots on the ground and destination marker", ref colour))
+        {
+            c.ObjectiveColor = colour;
             changed = true;
         }
 
-        ImGui.Separator();
-
-        float length = this.configuration.ObjectiveTrailLength;
-        ImGui.SetNextItemWidth(220f);
-        if (ImGui.SliderFloat("Path length shown (m)", ref length, 10f, 500f, "%.0f"))
-        {
-            this.configuration.ObjectiveTrailLength = length;
-            changed = true;
-        }
-
-        float spacing = this.configuration.ObjectiveDotSpacing;
-        ImGui.SetNextItemWidth(220f);
-        if (ImGui.SliderFloat("Distance between dots (m)", ref spacing, 0.5f, 20f, "%.1f"))
-        {
-            this.configuration.ObjectiveDotSpacing = spacing;
-            changed = true;
-        }
-
-        float dot = this.configuration.ObjectiveDotSize;
-        ImGui.SetNextItemWidth(220f);
-        if (ImGui.SliderFloat("Dot size", ref dot, 1f, 20f, "%.1f"))
-        {
-            this.configuration.ObjectiveDotSize = dot;
-            changed = true;
-        }
-
-        var colour = this.configuration.ObjectiveColor;
-        ImGui.SetNextItemWidth(220f);
-        if (ImGui.ColorEdit4("Colour", ref colour))
-        {
-            this.configuration.ObjectiveColor = colour;
-            changed = true;
-        }
-
-        ImGui.Separator();
+        Section("Zone map");
         ImGui.TextUnformatted(this.navigation.Status);
         ImGui.TextUnformatted("The first visit to a zone takes up to a minute to map; later visits are instant.");
         if (ImGui.Button("Map this zone again"))
@@ -303,6 +287,31 @@ public sealed class SettingsWindow : Window
         changed |= DrawReset("Objectives", this.configuration.ResetObjectives);
 
         return changed;
+    }
+
+    // A titled divider between groups of settings.
+    private static void Section(string title)
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.TextColored(SectionColour, title);
+    }
+
+    private static bool Check(string label, bool value, Action<bool> set)
+    {
+        if (!ImGui.Checkbox(label, ref value))
+            return false;
+        set(value);
+        return true;
+    }
+
+    private static bool Slide(string label, float value, float min, float max, string format, Action<float> set)
+    {
+        ImGui.SetNextItemWidth(220f);
+        if (!ImGui.SliderFloat(label, ref value, min, max, format))
+            return false;
+        set(value);
+        return true;
     }
 
     private bool DrawSpamF()

@@ -23,6 +23,7 @@ public sealed class MinimapTrail : IDisposable
 
     private readonly List<Vector3> shown = new();
     private IReadOnlyList<Vector3>? shownPath;
+    private (float Spacing, float Length, int Icon, int Scale) shownLook;
     private int countAfterOurs = -1;
     private long nextUpdateTick;
     private bool failed;
@@ -76,12 +77,16 @@ public sealed class MinimapTrail : IDisposable
 
         // The game rebuilds its minimap markers now and then, which drops ours: put them back.
         var dropped = this.countAfterOurs >= 0 && agent->MiniMapMarkerCount != this.countAfterOurs;
-        var changed = !ReferenceEquals(path, this.shownPath);
+        // A new path, or a change in the settings that decide how the trail looks.
+        var look = (this.configuration.ObjectiveMinimapSpacing, this.configuration.ObjectiveMinimapLength,
+            this.configuration.ObjectiveMinimapIcon, this.configuration.ObjectiveMinimapScale);
+        var changed = !ReferenceEquals(path, this.shownPath) || look != this.shownLook;
         if (Environment.TickCount64 < this.nextUpdateTick || (!dropped && !changed))
             return;
 
         this.nextUpdateTick = Environment.TickCount64 + this.configuration.ObjectiveMinimapMilliseconds;
         this.shownPath = path;
+        this.shownLook = look;
         this.Collect(path!);
         this.Place(agent);
     }
@@ -128,7 +133,11 @@ public sealed class MinimapTrail : IDisposable
         }
 
         this.countAfterOurs = agent->MiniMapMarkerCount;
+        this.Placed = $"{Math.Min(this.shown.Count, Math.Max(0, room))} of {this.shown.Count} markers placed ({agent->MiniMapMarkers.Length} slots in the game, {agent->MiniMapMarkerCount} in use).";
     }
+
+    /// <summary>How many markers the last refresh could place, for the settings window.</summary>
+    public string Placed { get; private set; } = "No trail on the minimap right now.";
 
     private unsafe void Clear()
     {
